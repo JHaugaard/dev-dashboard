@@ -1,0 +1,14 @@
+node_modules
+.svelte-kit
+build
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+data/
+.env
+.env.*
+!.env.example
+.git
+.docs
+db/

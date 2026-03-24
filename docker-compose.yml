@@ -1,0 +1,13 @@
+services:
+  dev-dashboard:
+    build: .
+    container_name: dev-dashboard
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./data:/app/data
+    environment:
+      - BEARER_TOKEN=${BEARER_TOKEN}
+      - DB_PATH=/app/data/dev-dashboard.db
+      - PORT=3000

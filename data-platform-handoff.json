@@ -1,0 +1,212 @@
+{
+  "project": {
+    "name": "dev-dashboard",
+    "namespace": "_devdashboard",
+    "description": "Personal dashboard for capturing project ideas and status — low-friction idea preservation disguised as a status board",
+    "platform": "standalone-postgres",
+    "host": "fly.io",
+    "auth": "bearer-token"
+  },
+  "schema": {
+    "tables": [
+      {
+        "name": "projects",
+        "columns": [
+          {
+            "name": "id",
+            "type": "uuid",
+            "nullable": false,
+            "default": "gen_random_uuid()",
+            "constraints": ["PRIMARY KEY"]
+          },
+          {
+            "name": "name",
+            "type": "text",
+            "nullable": false,
+            "default": null,
+            "constraints": ["UNIQUE"]
+          },
+          {
+            "name": "status",
+            "type": "text",
+            "nullable": false,
+            "default": "'spark'",
+            "constraints": ["CHECK (status IN ('spark', 'active', 'parked', 'dead'))"]
+          },
+          {
+            "name": "created_at",
+            "type": "timestamptz",
+            "nullable": false,
+            "default": "now()",
+            "constraints": []
+          },
+          {
+            "name": "last_touched_at",
+            "type": "timestamptz",
+            "nullable": false,
+            "default": "now()",
+            "constraints": []
+          }
+        ],
+        "primaryKey": "id",
+        "foreignKeys": [],
+        "indexes": []
+      },
+      {
+        "name": "notes",
+        "columns": [
+          {
+            "name": "id",
+            "type": "uuid",
+            "nullable": false,
+            "default": "gen_random_uuid()",
+            "constraints": ["PRIMARY KEY"]
+          },
+          {
+            "name": "project_id",
+            "type": "uuid",
+            "nullable": false,
+            "default": null,
+            "constraints": []
+          },
+          {
+            "name": "content",
+            "type": "varchar(280)",
+            "nullable": false,
+            "default": null,
+            "constraints": []
+          },
+          {
+            "name": "created_at",
+            "type": "timestamptz",
+            "nullable": false,
+            "default": "now()",
+            "constraints": []
+          }
+        ],
+        "primaryKey": "id",
+        "foreignKeys": [
+          {
+            "column": "project_id",
+            "references": { "table": "projects", "column": "id" },
+            "onDelete": "CASCADE"
+          }
+        ],
+        "indexes": [
+          { "columns": ["project_id", "created_at DESC"], "unique": false }
+        ]
+      }
+    ]
+  },
+  "operations": {
+    "views": [
+      {
+        "name": "board_view",
+        "purpose": "Main screen — non-dead projects grouped by status, ordered by last touch",
+        "query": "SELECT id, name, status, created_at, last_touched_at FROM _devdashboard.projects WHERE status != 'dead' ORDER BY CASE status WHEN 'active' THEN 1 WHEN 'spark' THEN 2 WHEN 'parked' THEN 3 END, last_touched_at DESC"
+      },
+      {
+        "name": "dead_view",
+        "purpose": "Hidden drawer — dead projects ordered by last touch",
+        "query": "SELECT id, name, status, created_at, last_touched_at FROM _devdashboard.projects WHERE status = 'dead' ORDER BY last_touched_at DESC"
+      }
+    ],
+    "functions": [
+      {
+        "name": "create_project",
+        "purpose": "Create a new project. Returns error with existing status if name is taken.",
+        "parameters": [{ "name": "p_name", "type": "text" }],
+        "returns": "jsonb",
+        "behavior": "Check name uniqueness across all statuses. If exists, return {error: 'exists', status: <current_status>}. Otherwise insert with status='spark', last_touched_at=now(), return {project: <row>}."
+      },
+      {
+        "name": "cycle_status",
+        "purpose": "Cycle status: spark → active → parked → spark. Non-dead only.",
+        "parameters": [{ "name": "p_project_id", "type": "uuid" }],
+        "returns": "text",
+        "behavior": "Map current status to next in cycle (spark→active, active→parked, parked→spark). Reject if dead. Return new status."
+      },
+      {
+        "name": "kill_project",
+        "purpose": "Move a project to dead status.",
+        "parameters": [{ "name": "p_project_id", "type": "uuid" }],
+        "returns": "void",
+        "behavior": "Set status to 'dead'. Only operates on non-dead projects."
+      },
+      {
+        "name": "resurrect_project",
+        "purpose": "Bring a dead project back as parked.",
+        "parameters": [{ "name": "p_project_id", "type": "uuid" }],
+        "returns": "void",
+        "behavior": "Set status to 'parked'. Only operates on dead projects."
+      },
+      {
+        "name": "dismiss_project",
+        "purpose": "Permanently hard-delete a dead project and its notes.",
+        "parameters": [{ "name": "p_project_id", "type": "uuid" }],
+        "returns": "void",
+        "behavior": "DELETE from projects WHERE id = p_project_id AND status = 'dead'. Cascades to notes."
+      },
+      {
+        "name": "add_note",
+        "purpose": "Add a note to a project and update its last_touched_at.",
+        "parameters": [
+          { "name": "p_project_id", "type": "uuid" },
+          { "name": "p_content", "type": "varchar(280)" }
+        ],
+        "returns": "jsonb",
+        "behavior": "Insert note, update project's last_touched_at to now(). Atomic transaction. Return note row."
+      }
+    ]
+  },
+  "security": {
+    "auth": "bearer-token",
+    "roles": ["_devdashboard_role"],
+    "policies": [],
+    "notes": "Single-user app. No RLS — bearer token in app middleware is the sole gate. App connects as _devdashboard_role with permissions scoped to _devdashboard schema only."
+  },
+  "agentReadiness": {
+    "search": "Not needed — small dataset, simple queries",
+    "analysis": "Not needed — personal capture tool",
+    "audit": "Timestamps on both tables sufficient",
+    "notes": ["API contract is consumer-agnostic — future CLI or agent could call the same REST endpoints without schema changes"]
+  },
+  "rationale": [
+    {
+      "decision": "Platform selection",
+      "chosen": "Standalone Postgres on VPS8",
+      "why": "Single-user personal tool with two tables. No need for GoTrue, PostgREST, or Realtime. Bearer-token auth sufficient. Matches data-platform-spec.md default.",
+      "alternatives": ["Supabase — not justified for single-user CRUD"]
+    },
+    {
+      "decision": "No RLS policies",
+      "chosen": "Bearer token middleware only",
+      "why": "Single user, single role. RLS adds complexity with no security benefit — there are no row-level distinctions to enforce.",
+      "alternatives": ["RLS as defense-in-depth — rejected as over-engineering for personal tool"]
+    },
+    {
+      "decision": "Hard delete for dismiss",
+      "chosen": "DELETE with CASCADE",
+      "why": "User explicitly chose hard delete over soft delete. Dead status already serves as the 'are you sure?' buffer — dismiss is the final step.",
+      "alternatives": ["Soft delete with dismissed flag — rejected by user"]
+    },
+    {
+      "decision": "last_touched_at updates only on note add",
+      "chosen": "Function-level enforcement in add_note",
+      "why": "User defined 'touch' as adding a note, not status changes. Keeps sort order meaningful — projects rise to the top when you're thinking about them, not just triaging.",
+      "alternatives": ["Trigger on any update — rejected as it dilutes the signal"]
+    },
+    {
+      "decision": "Status cycle excludes dead",
+      "chosen": "spark → active → parked → spark loop; dead via separate kill action",
+      "why": "Prevents accidental one-click death. Dead is a deliberate exit, not the next step in a cycle.",
+      "alternatives": ["Four-state linear cycle including dead — rejected to prevent accidental data loss path"]
+    },
+    {
+      "decision": "Name uniqueness across all statuses including dead",
+      "chosen": "UNIQUE constraint on projects.name",
+      "why": "Enables 'Project Exists — [status]' alert. Prevents confusion from duplicate names in different states.",
+      "alternatives": ["Unique only among non-dead — would allow shadow duplicates"]
+    }
+  ]
+}
