@@ -9,6 +9,7 @@
 	const colors: Record<ProjectStatus, string> = {
 		spark: 'bg-spark',
 		active: 'bg-active',
+		live: 'bg-live',
 		parked: 'bg-parked',
 		dead: 'bg-dead'
 	};
@@ -16,6 +17,7 @@
 	const labels: Record<ProjectStatus, string> = {
 		spark: 'Spark',
 		active: 'Active',
+		live: 'Live',
 		parked: 'Parked',
 		dead: 'Dead'
 	};

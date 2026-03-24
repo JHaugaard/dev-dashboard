@@ -98,7 +98,7 @@
 	}
 
 	function groupProjects(list: Project[]): Record<string, Project[]> {
-		const groups: Record<string, Project[]> = { active: [], spark: [], parked: [] };
+		const groups: Record<string, Project[]> = { active: [], spark: [], live: [], parked: [] };
 		for (const p of list) {
 			if (groups[p.status]) groups[p.status].push(p);
 		}
@@ -108,6 +108,7 @@
 	const statusLabels: Record<string, string> = {
 		active: 'Active',
 		spark: 'Spark',
+		live: 'Live',
 		parked: 'Parked'
 	};
 
@@ -123,7 +124,7 @@
 	<div class="flex items-center justify-center min-h-screen px-4">
 		<div class="w-full max-w-sm space-y-6">
 			<div class="text-center">
-				<h1 class="text-2xl font-semibold">Dev Dashboard</h1>
+				<h1 class="text-2xl font-semibold">dev dashboard</h1>
 				<p class="text-sm text-text-muted mt-1">Enter your token to continue</p>
 			</div>
 			<form onsubmit={(e) => { e.preventDefault(); login(); }} class="space-y-3">
@@ -146,7 +147,7 @@
 	<!-- Board -->
 	<div class="max-w-2xl mx-auto px-4 py-8">
 		<div class="flex items-center justify-between mb-8">
-			<h1 class="text-xl font-semibold">Dev Dashboard</h1>
+			<h1 class="text-xl font-semibold">dev dashboard</h1>
 		</div>
 
 		<!-- New project -->
@@ -169,35 +170,37 @@
 		{/if}
 
 		<!-- Project cards by status group -->
-		{@const grouped = groupProjects(projects)}
-		{#each ['active', 'spark', 'parked'] as status}
-			{#if grouped[status].length > 0}
-				<div class="mb-8">
-					<h2 class="text-xs font-medium text-text-muted uppercase tracking-wider mb-3 px-1">{statusLabels[status]}</h2>
-					<div class="space-y-1">
-						{#each grouped[status] as project (project.id)}
-							<button
-								onclick={() => selectedId = project.id}
-								class="w-full text-left px-4 py-3.5 rounded-lg hover:bg-surface-raised transition-colors cursor-pointer"
-							>
-								<div class="flex items-center justify-between">
-									<div class="flex items-center gap-3 min-w-0">
-										<StatusBadge {status} onclick={(e) => cycleStatus(project.id, e)} />
-										<span class="font-medium truncate">{project.name}</span>
+		{#if projects.length > 0}
+			{@const grouped = groupProjects(projects)}
+			{#each ['active', 'spark', 'live', 'parked'] as status}
+				{#if grouped[status].length > 0}
+					<div class="mb-8">
+						<h2 class="text-xs font-medium text-text-muted uppercase tracking-wider mb-3 px-1">{statusLabels[status]}</h2>
+						<div class="space-y-1">
+							{#each grouped[status] as project (project.id)}
+								<button
+									onclick={() => selectedId = project.id}
+									class="w-full text-left px-4 py-3.5 rounded-lg hover:bg-surface-raised transition-colors cursor-pointer"
+								>
+									<div class="flex items-center justify-between">
+										<div class="flex items-center gap-3 min-w-0">
+											<StatusBadge {status} onclick={(e) => cycleStatus(project.id, e)} />
+											<span class="font-medium truncate">{project.name}</span>
+										</div>
+										<div class="flex items-center gap-3 shrink-0 text-text-muted">
+											{#if project.note_count > 0}
+												<span class="text-xs">{project.note_count} note{project.note_count === 1 ? '' : 's'}</span>
+											{/if}
+											<span class="text-xs">{formatDate(project.created_at)}</span>
+										</div>
 									</div>
-									<div class="flex items-center gap-3 shrink-0 text-text-muted">
-										{#if project.note_count > 0}
-											<span class="text-xs">{project.note_count} note{project.note_count === 1 ? '' : 's'}</span>
-										{/if}
-										<span class="text-xs">{formatDate(project.created_at)}</span>
-									</div>
-								</div>
-							</button>
-						{/each}
+								</button>
+							{/each}
+						</div>
 					</div>
-				</div>
-			{/if}
-		{/each}
+				{/if}
+			{/each}
+		{/if}
 
 		{#if projects.length === 0}
 			<p class="text-text-muted text-center py-12">No projects yet. Add one above.</p>

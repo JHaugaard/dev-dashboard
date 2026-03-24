@@ -9,7 +9,8 @@
 	--color-text-muted: #9b9a97;
 	--color-spark: #d9730d;
 	--color-active: #0f7b6c;
-	--color-parked: #9b9a97;
+	--color-parked: #c9a22a;
+	--color-live: #8c3050;
 	--color-dead: #e03e3e;
 	--font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }

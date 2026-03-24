@@ -20,11 +20,11 @@
 		<textarea
 			bind:value
 			placeholder="Quick note..."
-			maxlength="280"
+			maxlength="500"
 			rows="2"
 			class="w-full px-3 py-2 bg-surface border border-border rounded-lg text-text placeholder-text-muted focus:outline-none focus:border-text-muted text-sm resize-none"
 		></textarea>
-		<span class="absolute bottom-2 right-2 text-xs text-text-muted">{value.length}/280</span>
+		<span class="absolute bottom-2 right-2 text-xs text-text-muted">{value.length}/500</span>
 	</div>
 	<button
 		type="submit"

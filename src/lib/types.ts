@@ -1,4 +1,4 @@
-export type ProjectStatus = 'spark' | 'active' | 'parked' | 'dead';
+export type ProjectStatus = 'spark' | 'active' | 'live' | 'parked' | 'dead';
 
 export type Project = {
 	id: string;

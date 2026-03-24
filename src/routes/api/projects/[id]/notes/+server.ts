@@ -19,8 +19,8 @@ export const POST: RequestHandler = async (event) => {
 	if (!content || typeof content !== 'string' || !content.trim()) {
 		throw error(400, 'Content is required');
 	}
-	if (content.length > 280) {
-		throw error(400, 'Content must be 280 characters or less');
+	if (content.length > 500) {
+		throw error(400, 'Content must be 500 characters or less');
 	}
 	const note = addNote(event.params.id, content.trim());
 	return json(note, { status: 201 });
